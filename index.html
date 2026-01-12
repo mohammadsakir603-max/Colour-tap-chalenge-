@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Colour Tap Challenge</title>
+
+<style>
+*{
+  box-sizing:border-box;
+  font-family:Poppins,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:#fff;
+}
+.game{
+  width:95%;
+  max-width:420px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(10px);
+  border-radius:22px;
+  padding:20px;
+  text-align:center;
+}
+button{
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  font-size:18px;
+  border-radius:14px;
+  border:2px solid #fff;
+  background:transparent;
+  color:#fff;
+  cursor:pointer;
+  transition:0.2s ease;
+}
+button:active{
+  transform:scale(0.92);
+  background:rgba(255,255,255,0.2);
+}
+.hide{display:none}
+
+#word{
+  font-size:34px;
+  margin:18px 0;
+  font-weight:bold;
+}
+
+.buttons{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:15px;
+}
+
+.bar{
+  height:8px;
+  background:#555;
+  border-radius:5px;
+  overflow:hidden;
+  margin:10px 0;
+}
+.fill{
+  height:100%;
+  width:100%;
+  background:#4dff88;
+}
+
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:16px;
+}
+.backMini{
+  border:1px solid #fff;
+  padding:4px 10px;
+  border-radius:10px;
+  font-size:14px;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h2>🎨 Colour Tap</h2>
+
+<!-- MAIN MENU -->
+<div id="menu">
+  <button onclick="openDifficulty()">PLAY</button>
+  <button id="soundBtn" onclick="toggleSound()">🔊 Sound: ON</button>
+</div>
+
+<!-- DIFFICULTY -->
+<div id="difficulty" class="hide">
+  <button onclick="startGame('easy')">EASY</button>
+  <button onclick="startGame('medium')">MEDIUM</button>
+  <button onclick="startGame('hard')">HARD</button>
+  <button onclick="backToMain()">⬅ Back</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hide">
+  <div class="top">
+    <div>Score: <span id="score">0</span></div>
+    <div id="easyBack" class="backMini hide" onclick="backToDifficulty()">⬅ Back</div>
+    <div>Combo: x<span id="combo">1</span></div>
+  </div>
+
+  <div class="bar hide" id="timeBar">
+    <div class="fill" id="fill"></div>
+  </div>
+
+  <div id="word">READY</div>
+
+  <div class="buttons">
+    <button onclick="check(this)" id="b1"></button>
+    <button onclick="check(this)" id="b2"></button>
+    <button onclick="check(this)" id="b3"></button>
+    <button onclick="check(this)" id="b4"></button>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameover" class="hide">
+  <h3>GAME OVER</h3>
+  <p>Score: <span id="finalScore">0</span></p>
+  <button onclick="backToDifficulty()">Back</button>
+</div>
+
+</div>
+
+<script>
+const colours=["Red","Blue","Green","Yellow"];
+const codes={
+  Red:"#ff4d4d",
+  Blue:"#4da6ff",
+  Green:"#4dff88",
+  Yellow:"#ffe44d"
+};
+
+let correct;
+let score=0;
+let combo=1;
+let mode="easy";
+let timer=null;
+let barTimer=null;
+let soundEnabled=true;
+let musicStarted=false;
+
+/* SOUNDS (ONLINE – Niotron/WebView compatible) */
+const tapSound=new Audio("https://assets.mixkit.co/sfx/preview/mixkit-game-click-1114.mp3");
+const overSound=new Audio("https://assets.mixkit.co/sfx/preview/mixkit-arcade-retro-game-over-213.mp3");
+const bgMusic=new Audio("https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3");
+bgMusic.loop=true;
+bgMusic.volume=0.5;
+
+function toggleSound(){
+  soundEnabled=!soundEnabled;
+  soundBtn.innerText=soundEnabled?"🔊 Sound: ON":"🔇 Sound: OFF";
+  if(soundEnabled) bgMusic.play();
+  else bgMusic.pause();
+}
+
+function startMusic(){
+  if(!musicStarted && soundEnabled){
+    bgMusic.play();
+    musicStarted=true;
+  }
+}
+
+function openDifficulty(){
+  startMusic();
+  menu.classList.add("hide");
+  difficulty.classList.remove("hide");
+}
+
+function backToMain(){
+  difficulty.classList.add("hide");
+  menu.classList.remove("hide");
+}
+
+function startGame(m){
+  startMusic();
+  mode=m;
+  score=0;
+  combo=1;
+  scoreEl.innerText=score;
+  comboEl.innerText=combo;
+
+  difficulty.classList.add("hide");
+  gameover.classList.add("hide");
+  game.classList.remove("hide");
+
+  timeBar.classList.toggle("hide",m==="easy");
+  easyBack.classList.toggle("hide",m!=="easy");
+
+  nextRound();
+}
+
+function nextRound(){
+  clearTimeout(timer);
+  clearInterval(barTimer);
+
+  let wordText=colours[Math.random()*4|0];
+  correct=colours[Math.random()*4|0];
+
+  word.innerText=wordText;
+  word.style.color=codes[correct];
+
+  let shuffled=[...colours].sort(()=>Math.random()-0.5);
+  [b1,b2,b3,b4].forEach((btn,i)=>{
+    btn.innerText=shuffled[i];
+    btn.style.borderColor=codes[shuffled[i]];
+  });
+
+  if(mode!=="easy"){
+    let time=mode==="medium"?2000:1000;
+    let start=Date.now();
+
+    barTimer=setInterval(()=>{
+      let p=100-(Date.now()-start)/time*100;
+      fill.style.width=Math.max(0,p)+"%";
+    },40);
+
+    timer=setTimeout(gameOver,time);
+  }
+}
+
+function check(btn){
+  if(btn.innerText===correct){
+    if(soundEnabled) tapSound.play();
+    combo++;
+    score+=combo;
+    scoreEl.innerText=score;
+    comboEl.innerText=combo;
+    nextRound();
+  }else{
+    gameOver();
+  }
+}
+
+function gameOver(){
+  if(soundEnabled) overSound.play();
+  clearTimeout(timer);
+  clearInterval(barTimer);
+
+  game.classList.add("hide");
+  gameover.classList.remove("hide");
+  finalScore.innerText=score;
+}
+
+/* ELEMENTS */
+const menu=document.getElementById("menu");
+const difficulty=document.getElementById("difficulty");
+const game=document.getElementById("game");
+const gameover=document.getElementById("gameover");
+const scoreEl=document.getElementById("score");
+const comboEl=document.getElementById("combo");
+const word=document.getElementById("word");
+const timeBar=document.getElementById("timeBar");
+const fill=document.getElementById("fill");
+const easyBack=document.getElementById("easyBack");
+const finalScore=document.getElementById("finalScore");
+const soundBtn=document.getElementById("soundBtn");
+</script>
+
+</body>
+</html>
