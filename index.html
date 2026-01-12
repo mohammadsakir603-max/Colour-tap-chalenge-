@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Colour Tap Challenge</title>
 
 <style>
@@ -94,7 +95,7 @@ button:active{
 
 <h2>🎨 Colour Tap</h2>
 
-<!-- MAIN MENU -->
+<!-- MENU -->
 <div id="menu">
   <button onclick="openDifficulty()">PLAY</button>
   <button id="soundBtn" onclick="toggleSound()">🔊 Sound: ON</button>
@@ -112,7 +113,8 @@ button:active{
 <div id="game" class="hide">
   <div class="top">
     <div>Score: <span id="score">0</span></div>
-    <div id="easyBack" class="backMini hide" onclick="backToDifficulty()">⬅ Back</div>
+    <div id="easyBack" class="backMini hide"
+     onclick="backToDifficulty()">⬅ Back</div>
     <div>Combo: x<span id="combo">1</span></div>
   </div>
 
@@ -148,7 +150,7 @@ const codes={
   Yellow:"#ffe44d"
 };
 
-let correct;
+let correctColor="";
 let score=0;
 let combo=1;
 let mode="easy";
@@ -157,7 +159,7 @@ let barTimer=null;
 let soundEnabled=true;
 let musicStarted=false;
 
-/* SOUNDS (ONLINE – Niotron/WebView compatible) */
+/* SOUNDS */
 const tapSound=new Audio("https://assets.mixkit.co/sfx/preview/mixkit-game-click-1114.mp3");
 const overSound=new Audio("https://assets.mixkit.co/sfx/preview/mixkit-arcade-retro-game-over-213.mp3");
 const bgMusic=new Audio("https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3");
@@ -167,6 +169,7 @@ bgMusic.volume=0.5;
 function toggleSound(){
   soundEnabled=!soundEnabled;
   soundBtn.innerText=soundEnabled?"🔊 Sound: ON":"🔇 Sound: OFF";
+  bgMusic.muted=!soundEnabled;
   if(soundEnabled) bgMusic.play();
   else bgMusic.pause();
 }
@@ -211,24 +214,26 @@ function nextRound(){
   clearTimeout(timer);
   clearInterval(barTimer);
 
-  let wordText=colours[Math.random()*4|0];
-  correct=colours[Math.random()*4|0];
+  const wordIndex=Math.floor(Math.random()*colours.length);
+  const colorIndex=Math.floor(Math.random()*colours.length);
 
-  word.innerText=wordText;
-  word.style.color=codes[correct];
+  correctColor=colours[colorIndex];
 
-  let shuffled=[...colours].sort(()=>Math.random()-0.5);
+  word.innerText=colours[wordIndex];
+  word.style.color=codes[correctColor];
+
+  const shuffled=[...colours].sort(()=>Math.random()-0.5);
   [b1,b2,b3,b4].forEach((btn,i)=>{
     btn.innerText=shuffled[i];
     btn.style.borderColor=codes[shuffled[i]];
   });
 
   if(mode!=="easy"){
-    let time=mode==="medium"?2000:1000;
-    let start=Date.now();
+    const time=mode==="medium"?2000:1000;
+    const start=Date.now();
 
     barTimer=setInterval(()=>{
-      let p=100-(Date.now()-start)/time*100;
+      const p=100-(Date.now()-start)/time*100;
       fill.style.width=Math.max(0,p)+"%";
     },40);
 
@@ -237,7 +242,7 @@ function nextRound(){
 }
 
 function check(btn){
-  if(btn.innerText===correct){
+  if(btn.innerText===correctColor){
     if(soundEnabled) tapSound.play();
     combo++;
     score+=combo;
@@ -253,10 +258,15 @@ function gameOver(){
   if(soundEnabled) overSound.play();
   clearTimeout(timer);
   clearInterval(barTimer);
-
   game.classList.add("hide");
   gameover.classList.remove("hide");
   finalScore.innerText=score;
+}
+
+function backToDifficulty(){
+  game.classList.add("hide");
+  gameover.classList.add("hide");
+  difficulty.classList.remove("hide");
 }
 
 /* ELEMENTS */
